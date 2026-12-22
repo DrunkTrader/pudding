@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pudding: voice dictation for Windows</title>
+<meta name="description" content="Hold a key, speak, release. Clean text lands at your cursor, in any app. Free for Windows.">
+<meta property="og:title" content="Pudding: voice dictation for Windows">
+<meta property="og:description" content="Hold a key, speak, release. Clean text lands at your cursor, in any app.">
+<meta property="og:image" content="https://raw.githubusercontent.com/DrunkTrader/pudding/main/docs/hero.png">
+<link rel="icon" href="mark.png">
+<style>
+/* The same tokens as src/ui/style.css */
+@font-face { font-family: Inter; src: url(inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: light dark; --violet: #9242f3; --lilac: #c16cfd; --petal: #eac3fd;
+  --bg: light-dark(#f6f5f8, #121014); --surface: light-dark(#fff, #1d1a21); --line: light-dark(#1d1a2114, #ffffff14);
+  --ink: light-dark(#1d1a21, #f5f3f7); --soft: light-dark(#6a6472, #a7a0b0); --accent: light-dark(#7a2bdd, #c79bff);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.55 Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+nav, section, footer { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+nav { display: flex; align-items: center; gap: 10px; height: 64px; font-weight: 600; }
+nav img { border-radius: 8px; }
+nav a { margin-left: auto; color: var(--soft); text-decoration: none; font-weight: 500; font-size: 15px; }
+nav a:hover { color: var(--ink); }
+section { padding-block: 72px; }
+h1 { font-size: clamp(44px, 8.5vw, 84px); line-height: 1; letter-spacing: -.045em; font-weight: 680; text-wrap: balance; }
+h2 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -.035em; font-weight: 660; text-wrap: balance; }
+h3 { font-size: 19px; letter-spacing: -.015em; font-weight: 620; }
+.lead { margin: 20px auto 32px; max-width: 32em; font-size: clamp(18px, 2.4vw, 21px); color: var(--soft); text-wrap: balance; }
+.hero { padding-block: 56px 72px; text-align: center; }
+.hero > * { animation: arrive .8s var(--ease) both; }
+.hero > :nth-child(2) { animation-delay: .08s; } .hero > :nth-child(3) { animation-delay: .16s; } .hero > :nth-child(n+4) { animation-delay: .24s; }
+.button { display: inline-block; padding: 14px 28px; border-radius: 99px; background: var(--violet); color: #fff; font-weight: 600; text-decoration: none; transition: background .2s, scale .3s var(--ease); }
+.button:hover { background: #8234e4; scale: 1.03; } .button:active { scale: .98; }
+.fine { margin-top: 14px; font-size: 14px; color: var(--soft); }
+
+/* the demo: hold the pudding and talk */
+#talk { position: relative; width: 176px; height: 176px; margin-bottom: 40px; border: 0; background: none; cursor: pointer; display: inline-grid; place-items: center; touch-action: none; user-select: none; }
+#talk::before, #talk::after { content: ""; position: absolute; inset: 0; border-radius: 47% 53% 58% 42% / 55% 46% 54% 45%; animation: spin 16s linear infinite; }
+#talk::before { background: var(--lilac); filter: blur(40px); opacity: .45; }
+#talk::after { background: radial-gradient(circle at 34% 24%, var(--petal), var(--lilac) 26%, var(--violet) 58%, #4a1d92 100%); box-shadow: inset 0 -12px 30px #21123b66, inset 0 2px 8px #ffffff59; }
+#talk.on::before, #talk.on::after { animation-duration: 4s; }
+.wave { z-index: 1; display: flex; align-items: center; gap: 6px; height: 60px; }
+.wave i { width: 5px; border-radius: 5px; background: #fff; height: 25%; transition: height .3s var(--ease); }
+.wave i:nth-child(3n) { height: 45%; }
+.on .wave i { animation: ripple .8s ease-in-out infinite; } .on .wave i:nth-child(even) { animation-delay: -.3s; } .on .wave i:nth-child(3n) { animation-delay: -.55s; }
+#heard { min-height: 1.55em; margin-bottom: 28px; font-size: 18px; color: var(--accent); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; margin-top: 40px; padding: 0; list-style: none; }
+.grid li { padding: 24px; border-radius: 20px; background: var(--surface); box-shadow: 0 1px 2px #0000000f, 0 8px 24px #0000000d; }
+.grid p { margin-top: 6px; font-size: 16px; color: var(--soft); }
+.grid q { display: block; margin-top: 14px; font-size: 15px; color: var(--accent); }
+details { padding: 18px 0; border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 560; }
+details p { margin-top: 8px; color: var(--soft); max-width: 42em; }
+footer { padding-block: 32px 48px; font-size: 14px; color: var(--soft); text-align: center; }
+
+@supports (animation-timeline: view()) { .grid li { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(24px); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes ripple { 50% { height: 90%; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<nav><img src="mark.png" alt="" width="32" height="32">Pudding<a href="https://github.com/DrunkTrader/pudding">GitHub</a></nav>
+
+<section class="hero">
+  <button id="talk" aria-label="Hold and speak to try it"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
+  <h1>Hold. Speak. Release.</h1>
+  <p class="lead">Clean text lands at your cursor, in any Windows app.</p>
+  <p id="heard" role="status"></p>
+  <a class="button" href="https://github.com/DrunkTrader/pudding/releases/latest/download/Pudding-Setup.exe">Download for Windows</a>
+  <p class="fine">Free and open source. Windows 10 and 11.</p>
+</section>
+
+<section>
+  <h2>It writes what you meant.</h2>
+  <ul class="grid">
+    <li><h3>No ums</h3><p>Fillers and false starts disappear. Punctuation appears.</p><q>um so send it tomorrow → So send it tomorrow.</q></li>
+    <li><h3>Changes of mind</h3><p>Correct yourself out loud. Only the correction stays.</p><q>coffee at 2, actually 3 → Coffee at 3.</q></li>
+    <li><h3>Your style</h3><p>Clean, Email, Chat, Prompt or Raw. One click to switch.</p></li>
+    <li><h3>Edit by voice</h3><p>Select any text and tell Pudding what to do with it.</p><q>Hey Pudding, make this shorter</q></li>
+    <li><h3>Hands-free</h3><p>Double-tap to keep recording. Tap once to finish.</p></li>
+    <li><h3>Your words</h3><p>Teach it names once. Turn a short phrase into a whole paragraph.</p><q>n eight n → n8n</q></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Ready in two minutes.</h2>
+  <ul class="grid">
+    <li><h3>1. Install</h3><p>Run Pudding-Setup.exe. If Windows shows a blue warning, choose More info, then Run anyway. The app isn't code-signed yet.</p></li>
+    <li><h3>2. Connect</h3><p>Paste a free key from <a href="https://console.groq.com/keys">console.groq.com</a>. Groq turns your voice into text.</p></li>
+    <li><h3>3. Talk</h3><p>Hold Left Ctrl and Left Alt, speak, let go. You can change the key in Settings.</p></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Questions</h2>
+  <details><summary>Is it really free?</summary><p>Yes. Pudding is free and open source, under the MIT license. It uses your own free Groq key, which has hourly and daily limits.</p></details>
+  <details><summary>What leaves my PC?</summary><p>Your recording goes to Groq to be transcribed. The text goes to Groq too when it needs polishing, and selected text goes with it when you say “Hey Pudding”. Words you add to the dictionary are sent as spelling hints. Your key is encrypted on your PC, and there is no Pudding server.</p></details>
+  <details><summary>How do I quit?</summary><p>Closing the window keeps Pudding ready in the tray. Right-click the tray icon and choose Quit.</p></details>
+  <details><summary>Is there a Mac version?</summary><p>Not yet.</p></details>
+</section>
+<footer><a href="https://github.com/DrunkTrader/pudding#readme">Guide</a> · <a href="https://github.com/DrunkTrader/pudding">Source</a> · <a href="https://github.com/DrunkTrader/pudding/blob/main/LICENSE">MIT license</a></footer>
+
+<script>
+// The demo uses the browser's own speech recognition (Chrome and Edge), not Pudding's.
+const talk = document.getElementById('talk'), heard = document.getElementById('heard');
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Speech) talk.disabled = true;
+else {
+  const rec = new Speech();
+  rec.lang = navigator.language; rec.interimResults = rec.continuous = true;
+  heard.textContent = 'Hold the pudding and say something.';
+  rec.onresult = e => { heard.textContent = [...e.results].map(r => r[0].transcript).join(''); };
+  rec.onerror = e => { heard.textContent = e.error === 'not-allowed' ? 'Allow the microphone to try it.' : 'Hold it a little longer.'; };
+  rec.onend = () => talk.classList.remove('on');
+  const start = () => { if (talk.classList.contains('on')) return; talk.classList.add('on'); heard.textContent = 'Listening…'; try { rec.start(); } catch {} };
+  const stop = () => rec.stop();
+  talk.onpointerdown = e => { talk.setPointerCapture(e.pointerId); start(); };
+  talk.onpointerup = talk.onpointercancel = stop;
+  talk.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } };
+  talk.onkeyup = stop;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
+<title>Pudding</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="app" data-phase="idle">
+<header>
+  <img src="../../assets/mark.png" alt="Pudding" width="28" height="28">
+  <div class="seg" id="tabs" role="radiogroup" aria-label="Section"></div>
+</header>
+
+<main>
+  <section id="dictate">
+    <div class="orb" aria-hidden="true"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+    <h1 id="title" aria-live="polite"></h1>
+    <p id="sub" class="sub"></p>
+    <div id="ready">
+      <div class="seg" id="modes" role="radiogroup" aria-label="Style"></div>
+      <p id="about" class="hint"></p>
+    </div>
+    <form id="connect" class="connect" hidden>
+      <input name="key" type="password" placeholder="Paste your Groq key" aria-label="Groq key" autocomplete="off" required>
+      <button class="primary">Connect</button>
+      <p class="hint" role="status">Free, and takes a minute. <a href="https://console.groq.com/keys" target="_blank">Get a key</a></p>
+    </form>
+
+    <div id="history" hidden>
+      <div class="bar"><h2>Recent</h2><input id="search" type="search" placeholder="Search" aria-label="Search history"></div>
+      <ul class="card" id="entries"></ul>
+    </div>
+  </section>
+
+  <section id="words" hidden></section>
+
+  <section id="settings" hidden>
+    <h1>Settings</h1>
+    <div class="card">
+      <div class="field"><span>Talk key<small>Hold it to talk. Pick one you never type with.</small></span><button id="bind"></button></div>
+      <label class="field"><span>Microphone</span><select id="mic"></select></label>
+      <label class="field"><span>Language</span><select id="lang">
+        <option value="auto">Detect automatically</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="hi">Hindi</option><option value="ko">Korean</option><option value="ja">Japanese</option><option value="zh">Chinese</option>
+      </select></label>
+      <form class="field" id="rekey"><label for="rekeyInput">Groq key<small role="status">Encrypted on this PC.</small></label><input id="rekeyInput" name="key" type="password" autocomplete="off" required></form>
+    </div>
+    <p class="hint center">Pudding <span id="version"></span> · <a href="https://github.com/DrunkTrader/pudding" target="_blank">GitHub</a></p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

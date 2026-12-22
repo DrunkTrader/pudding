@@ -1,0 +1,31 @@
+{
+  "name": "pudding",
+  "productName": "Pudding",
+  "version": "1.0.0",
+  "description": "Hold a key, speak, release. Clean text pastes at your cursor.",
+  "main": "src/main.js",
+  "author": "DrunkTrader",
+  "license": "MIT",
+  "homepage": "https://github.com/DrunkTrader/pudding#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/DrunkTrader/pudding.git" },
+  "bugs": { "url": "https://github.com/DrunkTrader/pudding/issues" },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "test:rattle": "node scripts/check-rattle.js",
+    "images": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-images.ps1",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "app.pudding.dictation",
+    "productName": "Pudding",
+    "files": ["src/**", "!src/rattle/**", "assets/**", "!assets/logo.png"],
+    "asarUnpack": ["src/native/**"],
+    "directories": { "buildResources": "assets", "output": "dist" },
+    "electronLanguages": ["en-US"],
+    "compression": "maximum",
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Pudding-Setup.${ext}" }
+  },
+  "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0" }
+}
